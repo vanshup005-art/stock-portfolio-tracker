@@ -4,8 +4,7 @@ A web application that tracks a stock portfolio with near-real-time prices, show
 
 Built for the **HCLTech Career Shaper Programme, Industry Project (Digital-Data-AI/ML)**.
 
-- **Author:** *(your name)*, Roll No. *(your roll number)*, *(your college)*
-- **Mentor:** *(mentor name)*
+- **Author:** *VANSH GUPTA*, Roll No.2400320230137 , *ABES ENGINEERING COLLEGE, GHAZIABAD*
 
 > Educational project. Signals are simulations on historical prices and are not investment advice.
 
