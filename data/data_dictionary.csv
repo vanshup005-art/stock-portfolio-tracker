@@ -1,0 +1,49 @@
+file_or_table,column_name,data_type,description,example_value,constraints_or_range
+dataset.csv,Date,date (YYYY-MM-DD),Trading day of the record,2025-03-05,NSE trading days only
+dataset.csv,Symbol,string,Yahoo Finance ticker of the stock or index,TCS.NS,Must exist in stock.symbol
+dataset.csv,Open,float (INR),Price at market open,3921.50,>0
+dataset.csv,High,float (INR),Highest price of the day,3955.00,>= Open and >= Close
+dataset.csv,Low,float (INR),Lowest price of the day,3898.25,<= Open and <= Close
+dataset.csv,Close,float (INR),Closing price (adjusted for splits and dividends),3940.10,>0
+dataset.csv,Volume,integer,Number of shares traded that day,1850432,>=0
+dataset.csv,Daily_Return,float,"Percentage change of Close from previous trading day, as a fraction",0.0048,Usually between -0.20 and 0.20; first row per symbol is empty
+stock,symbol,VARCHAR(20),Primary key; ticker symbol,INFY.NS,"Unique, not null"
+stock,company_name,VARCHAR(100),Full company or index name,Infosys Ltd,Not null
+stock,exchange_code,VARCHAR(10),Exchange where the stock trades,NSE,Not null
+stock,sector,VARCHAR(50),Business sector used for allocation chart,IT,Optional; 'Index' for benchmark
+portfolio,id,BIGINT,Primary key; auto-generated portfolio id,1,Auto increment
+portfolio,portfolio_name,VARCHAR(80),User-chosen label for the portfolio (not a personal name),Demo Portfolio,Not null
+portfolio,base_currency,VARCHAR(3),Currency used for reporting,INR,Default INR
+portfolio,created_at,TIMESTAMP,When the portfolio was created,2026-01-10 09:30:00,Default current time
+trade,id,BIGINT,Primary key; auto-generated trade id,6,Auto increment
+trade,portfolio_id,BIGINT,Portfolio that owns the trade,1,FK to portfolio.id
+trade,symbol,VARCHAR(20),Stock traded,ITC.NS,FK to stock.symbol
+trade,trade_type,VARCHAR(4),Direction of the trade,BUY,BUY or SELL
+trade,quantity,INT,Number of shares traded,40,>0
+trade,price,"DECIMAL(12,2)",Execution price per share in INR,440.00,>0
+trade,fees,"DECIMAL(12,2)",Brokerage and taxes paid on the trade,20.00,Default 0
+trade,trade_date,DATE,Date the trade was executed,2025-03-05,Not null
+price_history,symbol,VARCHAR(20),Stock the price belongs to (part of primary key),TCS.NS,FK to stock.symbol
+price_history,price_date,DATE,Trading day (part of primary key),2025-03-05,Not null
+price_history,open_price,"DECIMAL(12,2)",Opening price,3921.50,Optional
+price_history,high_price,"DECIMAL(12,2)",Day high,3955.00,Optional
+price_history,low_price,"DECIMAL(12,2)",Day low,3898.25,Optional
+price_history,close_price,"DECIMAL(12,2)",Closing price used for all return calculations,3940.10,Not null
+price_history,volume,BIGINT,Shares traded,1850432,Optional
+signal_log,id,BIGINT,Primary key; auto-generated,1,Auto increment
+signal_log,symbol,VARCHAR(20),Stock the signal is for,INFY.NS,FK to stock.symbol
+signal_log,signal_date,DATE,Date the signal was generated for,2025-06-02,Not null
+signal_log,strategy,VARCHAR(30),Model or rule that produced the signal,MA_CROSSOVER,"MA_CROSSOVER, RANDOM_FOREST, LSTM"
+signal_log,signal_type,VARCHAR(4),Recommended action in the simulation,BUY,"BUY, SELL or HOLD"
+signal_log,confidence,"DECIMAL(5,4)",Model probability for the signal (1.0 for rule-based),0.6234,0 to 1; optional
+backtest_result,id,BIGINT,Primary key; auto-generated,1,Auto increment
+backtest_result,symbol,VARCHAR(20),Stock that was back-tested,TCS.NS,FK to stock.symbol
+backtest_result,strategy,VARCHAR(30),Strategy that was simulated,RANDOM_FOREST,Same values as signal_log.strategy
+backtest_result,start_date,DATE,First day of the back-test,2024-01-01,Not null
+backtest_result,end_date,DATE,Last day of the back-test,2025-12-31,Not null
+backtest_result,strategy_return,"DECIMAL(10,4)",Total return of the strategy as a fraction,0.1520,e.g. 0.15 = 15%
+backtest_result,benchmark_return,"DECIMAL(10,4)",Total return of buy-and-hold over the same period,0.1100,Fraction
+backtest_result,sharpe_ratio,"DECIMAL(10,4)",Annualised Sharpe ratio of strategy returns,1.2300,Can be negative
+backtest_result,max_drawdown,"DECIMAL(10,4)",Largest peak-to-trough fall of the strategy,-0.0850,Zero or negative
+backtest_result,num_trades,INT,Number of trades the strategy made,14,>=0
+backtest_result,run_at,TIMESTAMP,When the back-test was run,2026-01-10 10:00:00,Default current time

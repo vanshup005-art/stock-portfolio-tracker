@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Portfolio Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">&#9650;</span>
+    <div>
+      <h1>Stock Portfolio Tracker</h1>
+      <p>Live P&amp;L, risk metrics and trading-signal simulation</p>
+    </div>
+  </div>
+  <div class="controls">
+    <label>Portfolio
+      <select id="portfolioSelect"></select>
+    </label>
+    <label>Risk period
+      <select id="periodSelect">
+        <option value="3mo">3 months</option>
+        <option value="6mo">6 months</option>
+        <option value="1y" selected>1 year</option>
+        <option value="2y">2 years</option>
+        <option value="5y">5 years</option>
+      </select>
+    </label>
+    <label>Auto-refresh prices
+      <select id="liveInterval">
+        <option value="30000" selected>Every 30 s</option>
+        <option value="60000">Every 60 s</option>
+        <option value="0">Off</option>
+      </select>
+    </label>
+    <button id="refreshBtn" class="btn primary">Refresh</button>
+    <span id="sourceBadge" class="badge muted">no data yet</span>
+  </div>
+</header>
+
+<div id="alert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="dashboard" role="tab">Dashboard</button>
+  <button class="tab" data-tab="trades" role="tab">Trades &amp; Stocks</button>
+  <button class="tab" data-tab="signals" role="tab">Signal Simulation</button>
+</nav>
+
+<main>
+
+  <!-- ======================= DASHBOARD ======================= -->
+  <section id="tab-dashboard" class="panel">
+    <div id="dashLoading" class="loading hidden">Fetching live prices and calculating risk&hellip; the first load can take 10&ndash;20 seconds.</div>
+    <div id="dashEmpty" class="empty hidden"></div>
+
+    <div id="dashContent" class="hidden">
+      <div class="live-bar">
+        <span id="liveDot" class="live-dot off"></span>
+        <span id="liveStatus">Waiting for first price update&hellip;</span>
+        <span id="marketBadge" class="badge hold">NSE</span>
+      </div>
+      <h2 class="section-title">Profit &amp; Loss</h2>
+      <div class="kpi-grid" id="pnlCards"></div>
+
+      <h2 class="section-title">Portfolio risk <span class="hint" id="riskHint"></span></h2>
+      <div class="kpi-grid" id="riskCards"></div>
+
+      <div class="chart-grid">
+        <div class="card"><h3>Allocation by stock</h3><div id="chartStock"></div></div>
+        <div class="card"><h3>Allocation by sector</h3><div id="chartSector"></div></div>
+        <div class="card"><h3>Unrealised P&amp;L by stock (&#8377;)</h3><div id="chartPnl"></div></div>
+      </div>
+
+      <div class="card">
+        <h3>Holdings</h3>
+        <div class="table-wrap"><table id="holdingsTable"></table></div>
+      </div>
+
+      <div class="card">
+        <h3>Risk per stock <span class="hint">same period, compared with NIFTY 50</span></h3>
+        <div class="table-wrap"><table id="riskTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= TRADES ======================= -->
+  <section id="tab-trades" class="panel hidden">
+    <div class="two-col">
+      <div class="card">
+        <h3>Add a trade</h3>
+        <form id="tradeForm" class="form-grid">
+          <label>Stock <select id="tfSymbol" required></select></label>
+          <label>Type
+            <select id="tfType"><option>BUY</option><option>SELL</option></select>
+          </label>
+          <label>Quantity <input id="tfQty" type="number" min="1" step="1" required></label>
+          <label>Price per share (&#8377;) <input id="tfPrice" type="number" min="0.01" step="0.01" required></label>
+          <label>Fees (&#8377;) <input id="tfFees" type="number" min="0" step="0.01" value="0"></label>
+          <label>Date <input id="tfDate" type="date" required></label>
+          <button class="btn primary full" type="submit">Add trade</button>
+        </form>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <h3>Add a stock</h3>
+          <form id="stockForm" class="form-grid">
+            <label>Symbol <input id="sfSymbol" placeholder="e.g. WIPRO.NS" required></label>
+            <label>Company <input id="sfName" placeholder="Wipro Ltd" required></label>
+            <label>Sector <input id="sfSector" placeholder="IT"></label>
+            <button class="btn full" type="submit">Add stock</button>
+          </form>
+          <p class="note">Use Yahoo Finance symbols: add <code>.NS</code> for NSE stocks.</p>
+        </div>
+        <div class="card">
+          <h3>New portfolio</h3>
+          <form id="portfolioForm" class="form-grid">
+            <label class="span2">Name <input id="pfName" placeholder="Long-term picks" required></label>
+            <button class="btn full" type="submit">Create</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Trade history</h3>
+      <div class="table-wrap"><table id="tradesTable"></table></div>
+    </div>
+  </section>
+
+  <!-- ======================= SIGNALS ======================= -->
+  <section id="tab-signals" class="panel hidden">
+    <div class="card">
+      <h3>Run a strategy back-test</h3>
+      <form id="signalForm" class="form-row">
+        <label>Stock <select id="sgSymbol"></select></label>
+        <label>Strategy
+          <select id="sgStrategy">
+            <option value="MA_CROSSOVER">Moving-average crossover (rule)</option>
+            <option value="RANDOM_FOREST">Random Forest (scikit-learn)</option>
+            <option value="LSTM">LSTM (TensorFlow)</option>
+          </select>
+        </label>
+        <label>History
+          <select id="sgPeriod"><option value="2y">2 years</option><option value="5y" selected>5 years</option></select>
+        </label>
+        <button class="btn primary" type="submit">Run simulation</button>
+      </form>
+      <p class="note">Simulation on historical prices with 0.1% trading cost. It is not investment advice. The LSTM trains a neural network and can take a minute or two.</p>
+    </div>
+
+    <div id="sgLoading" class="loading hidden"></div>
+
+    <div id="sgResult" class="hidden">
+      <div class="kpi-grid" id="sgCards"></div>
+      <div class="chart-grid two">
+        <div class="card"><h3>Growth of &#8377;1 invested <span class="hint">strategy vs buy-and-hold</span></h3><div id="chartCurve"></div></div>
+        <div class="card" id="modelCard">
+          <h3>Model quality <span class="hint">on unseen test data</span></h3>
+          <div id="modelBody"></div>
+        </div>
+      </div>
+      <div class="card"><h3>Recent BUY / SELL signals</h3><div id="recentSignals"></div></div>
+    </div>
+
+    <div class="card">
+      <h3>Strategy leaderboard <span class="hint">average of every back-test you have run (SQL GROUP BY)</span></h3>
+      <div class="table-wrap"><table id="leaderTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<footer>Educational project &middot; Prices from Yahoo Finance &middot; Signals are simulations, not advice</footer>
+
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
